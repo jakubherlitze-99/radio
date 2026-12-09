@@ -27,7 +27,7 @@ Funguje v prohlížeči na iPhonu, Androidu i počítači a dá se přidat na pl
 
 - **Žánry** – Povídky, hry & humor, Zprávy & slovo, Regionální, Pop & hity, Rock & alternativa, Dance & elektro,
   Oldies & retro, Klasika & jazz, Country, folk & dechovka, Pro děti, Duchovní.
-- **Přes 250 stanic** – 84 ověřených stanic nahoře, pod nimi další české stanice z otevřeného katalogu.
+- **Přes 230 stanic** – 84 ověřených stanic nahoře, pod nimi další české stanice z otevřeného katalogu.
 - **Hledání** podle názvu stanice.
 - **Oblíbené** ★ s vlastním pořadím (přetažení za úchyt ≡ nebo šipky ▲ ▼).
 - **Přenos oblíbených** do jiného prohlížeče či telefonu pomocí odkazu.
