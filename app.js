@@ -57,7 +57,7 @@ function isJunk(s) {
 // jádro názvu pro odhalení duplicit („Evropa 2 - aac“ = „Evropa 2“, „Radio7“ = „Rádio 7“)
 const NOISE = new Set(['radio', 'cro', 'cesky', 'rozhlas', 'fm', 'mp3', 'aac', 'ogg', 'kbps', 'kb', 'cz', 'live', 'stream',
   'ab', 'abradio', 'web', 'online', 'hq', 'hd', 'high', 'low', 'lq', 'actve', 'zive', 'zivy']);
-const SYNONYM = { prague: 'praha' };
+const SYNONYM = { prague: 'praha', povadka: 'povidka' };   // překlepy a cizojazyčné varianty v katalogu
 const coreName = (n) => {
   const words = normalize(n).replace(/radio(?=\d)/g, 'radio ').replace(/(\d{2,3})(kbps|kb|k|mp3|aac)\b/g, '$1 ')
     .split(' ').map((w) => SYNONYM[w] || w)

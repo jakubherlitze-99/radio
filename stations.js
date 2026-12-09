@@ -22,7 +22,7 @@ export const GENRES = [
 
 export const CURATED = [
   // Povídky, rozhlasové hry & humor (also = zobrazit i v dalším žánru)
-  { id: 'povidka', name: 'Rádio Povídka', genre: 'spoken', stream: 'https://ice3.abradio.cz/povidka128.mp3', match: ['povidka'] },
+  { id: 'povidka', name: 'Rádio Povídka', genre: 'spoken', stream: 'https://ice3.abradio.cz/povidka128.mp3', match: ['povidka', 'povadka'] },
   { id: 'humor', name: 'Rádio Humor', genre: 'spoken', stream: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_HUMOR.aac', match: ['radio humor', 'humor 2'] },
   { id: 'diana', name: 'Comedy Club Rádio Diana', genre: 'spoken', stream: 'https://westradio.cz/listen/comedy_club/radio.mp3', alt: ['https://westradio.cz/radio/8010/radio.mp3'], match: ['comedy club'] },
 
