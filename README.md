@@ -25,9 +25,9 @@ Funguje v prohlížeči na iPhonu, Androidu i počítači a dá se přidat na pl
 
 ## Funkce
 
-- **Žánry** – Povídky, hry & humor, Zprávy & slovo, Pop & hity, Rock & alternativa, Dance & elektro,
+- **Žánry** – Povídky, hry & humor, Zprávy & slovo, Regionální, Pop & hity, Rock & alternativa, Dance & elektro,
   Oldies & retro, Klasika & jazz, Country, folk & dechovka, Pro děti, Duchovní.
-- **Přes 150 stanic** – 35 ověřených stanic nahoře, pod nimi další české stanice z otevřeného katalogu.
+- **Přes 250 stanic** – 84 ověřených stanic nahoře, pod nimi další české stanice z otevřeného katalogu.
 - **Hledání** podle názvu stanice.
 - **Oblíbené** ★ s vlastním pořadím (přetažení za úchyt ≡ nebo šipky ▲ ▼).
 - **Přenos oblíbených** do jiného prohlížeče či telefonu pomocí odkazu.
@@ -57,15 +57,16 @@ Výběr ověřených stanic (s ručně zkontrolovanou zabezpečenou adresou stre
 | Žánr | Stanice |
 | --- | --- |
 | 🎭 Povídky, hry & humor | Rádio Povídka, Rádio Humor, Comedy Club Rádio Diana, ČRo Dvojka, ČRo Vltava |
-| 🗞 Zprávy & slovo | ČRo Radiožurnál, ČRo Plus, ČRo Dvojka, ČRo Radiožurnál Sport |
-| 🎤 Pop & hity | Evropa 2, Frekvence 1, Rádio Impuls, Kiss, Hitrádio, Fajn Rádio, Rádio Krokodýl, Rádio Čas |
-| 🎸 Rock & alternativa | Rock Radio, Radio Beat, Radio 1, ČRo Radio Wave, Rádio Čas Rock |
-| 🎧 Dance & elektro | Dance Radio, Rádio Spin |
-| 📼 Oldies & retro | Rádio Blaník, Oldies Rádio, Retro Club Rádio Diana, ČRo Pohoda |
+| 🗞 Zprávy & slovo | ČRo Radiožurnál, ČRo Plus, ČRo Dvojka, ČRo Radiožurnál Sport, Radio Prague International |
+| 📍 Regionální | ČRo Brno, České Budějovice, Hradec Králové, Karlovy Vary, Liberec, Olomouc, Ostrava, Pardubice, Plzeň, Sever, Střední Čechy, Vysočina, Zlín · Rádio Haná, Signál Rádio (+ Brno), Hitrádio Orion / FM / FM Crystal / Vysočina / City Brno, Kiss Delta / Hády / Proton, Rádio Kroměříž, Radio Ostravan, Rádio Jih, Free Rádio Brno |
+| 🎤 Pop & hity | Evropa 2, Frekvence 1, Rádio Impuls, Kiss, Hitrádio, Fajn Rádio, Rádio Krokodýl, Rádio Čas, Rádio Bonton, Expres FM, HEY Rádio |
+| 🎸 Rock & alternativa | Rock Radio, Radio Beat, Radio 1, ČRo Radio Wave, Rádio Čas Rock, Rock Max, Fajn Rock Music, Rock Rádio Šumava, Rocková zábava, SKYROCK, Metalománie |
+| 🎧 Dance & elektro | Dance Radio, Rádio Spin, SeeJay Radio |
+| 📼 Oldies & retro | Rádio Blaník, Oldies Rádio, Retro Club Rádio Diana, ČRo Pohoda, Frekvence 1 Legendy / Osmdesátky, Československé hity, Rádio MB |
 | 🎻 Klasika & jazz | ČRo Vltava, ČRo D-dur, ČRo Jazz, Classic Praha |
-| 🪕 Country, folk & dechovka | Country Radio |
-| 🧸 Pro děti | Rádio Pohádka, Rádio Junior |
-| 🕊 Duchovní | Rádio Proglas, Rádio 7 |
+| 🪕 Country, folk & dechovka | Country Radio, Rádio Samson, Rádio Jih Cimbálka |
+| 🧸 Pro děti | Rádio Pohádka, Rádio Junior, Pigy – Pohádky / Písničky z pohádek / Disko Trysko |
+| 🕊 Duchovní | Rádio Proglas, Rádio 7, Rádio Vatikán (česky) |
 
 Ostatní stanice se načítají z katalogu a do žánrů se řadí automaticky podle štítků.
 
@@ -74,7 +75,8 @@ Ostatní stanice se načítají z katalogu a do žánrů se řadí automaticky p
 - Čistý **HTML + CSS + JavaScript** bez frameworků a bez sestavování – stačí statický hosting.
 - Seznam českých stanic se načítá z API [Radio Browser](https://www.radio-browser.info) a ukládá se na 24 hodin.
 - U vybraných stanic má přednost ručně ověřená adresa streamu (`stream` v `stations.js`).
-- Přehrávají se jen **https** streamy (stránka běží přes https) a formáty, které zvládne iPhone
+- Přehrávají se jen **https** streamy (stránka běží přes https); u serverů play.cz, abradio.cz, radia.cz,
+  actve.net a rozhlas.stream aplikace http adresy z katalogu sama převádí na https. Formáty: ty, které zvládne iPhone
   (MP3/AAC; Ogg a FLAC se vynechávají).
 - Oblíbené, pořadí, poslední stanice a diagnostika se ukládají do `localStorage` zařízení.
 - Ovládání ze zamčené obrazovky zajišťuje [Media Session API](https://developer.mozilla.org/docs/Web/API/Media_Session_API).
@@ -91,6 +93,7 @@ Ostatní stanice se načítají z katalogu a do žánrů se řadí automaticky p
 ├── manifest.webmanifest   # údaje pro instalaci na plochu
 ├── icons/                 # ikony aplikace
 ├── docs/                  # snímky obrazovky pro README
+├── tools/check.html       # pomocná stránka: hromadná kontrola streamů (není součástí aplikace)
 └── expo-app/              # nativní varianta (Expo / React Native) – zatím jen prototyp
 ```
 

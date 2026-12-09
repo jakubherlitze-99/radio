@@ -32,7 +32,32 @@ async function apiGet(path) {
 }
 
 // Stránka běží přes https → přehrát jde jen https stream.
-const httpsUrl = (s) => [s.url_resolved, s.url].find((u) => u && u.startsWith('https://')) || null;
+// Servery, které ověřeně běží i přes https (katalog u nich často uvádí jen http)
+const HTTPS_HOSTS = /(^|\.)(play\.cz|abradio\.cz|radia\.cz|actve\.net|rozhlas\.stream)$/i;
+function upgradeHttps(u) {
+  try {
+    const x = new URL(u);
+    if (x.protocol !== 'http:' || !HTTPS_HOSTS.test(x.hostname)) return null;
+    x.protocol = 'https:'; x.port = '';
+    return x.href;
+  } catch { return null; }
+}
+const httpsUrl = (s) => [s.url_resolved, s.url].find((u) => u && u.startsWith('https://'))
+  || [s.url_resolved, s.url].map(upgradeHttps).find(Boolean) || null;
+
+// balast z katalogu: televize, zahraniční vysílání RFE/RL, cizojazyčné stanice
+function isJunk(s) {
+  const name = s.name || '', tags = (s.tags || '').toLowerCase();
+  return /[\u0400-\u04FF\u0600-\u06FF]/.test(name)            // azbuka, arabské písmo
+    || /\b(tv|televize)\b/i.test(name) || /(^|,)\s*tv\s*(,|$)/.test(tags)
+    || (s.bitrate || 0) >= 500                                 // videostreamy
+    || /\brfe\b|rfe-rl|radio svoboda|radio farda/.test(tags + ' ' + name.toLowerCase())
+    || /\.pl$|radioparty\.pl/i.test(name);
+}
+// jádro názvu pro odhalení duplicit („Evropa 2 - aac“ = „Evropa 2“, „Radio7“ = „Rádio 7“)
+const NOISE = new Set(['radio', 'cro', 'cesky', 'rozhlas', 'fm', 'mp3', 'aac', 'kbps', 'cz', 'live', 'stream', 'ab', 'abradio', 'web', 'online']);
+const coreName = (n) => normalize(n).replace(/radio(?=\d)/g, 'radio ').split(' ')
+  .filter((w) => w && !NOISE.has(w) && !/^(32|48|64|96|128|160|192|256|320)k?$/.test(w)).join(' ');
 // iPhone neumí spolehlivě Ogg/FLAC → takové streamy vynecháme
 const playable = (s) => { const u = httpsUrl(s); return u && !/\.(ogg|oga|opus|flac)(\?|$)/i.test(u) ? u : null; };
 const hasWord = (name, phrase) => (' ' + name + ' ').includes(' ' + phrase + ' ');
@@ -92,11 +117,11 @@ async function loadCatalog(force) {
     st.alts = altUrls(raw, c);
     return st;
   });
-  const seen = new Set(curated.map((c) => normalize(c.name)));
+  const seen = new Set(curated.map((c) => coreName(c.name)));
   const rest = [];
   for (const s of raw) {
-    if (used.has(s.stationuuid) || !playable(s)) continue;
-    const k = normalize(s.name);
+    if (used.has(s.stationuuid) || !playable(s) || isJunk(s)) continue;
+    const k = coreName(s.name);
     if (!k || seen.has(k)) continue;
     seen.add(k);
     rest.push(toStation(s, { genre: genreFromTags(s.tags, s.name), curated: false }));
