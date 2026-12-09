@@ -215,11 +215,21 @@ function renderSubtitle() {
   $('subtitle').textContent = `${state.stations.length} stanic${state.offline ? ' · offline' : ''}`;
 }
 
+// ikony tlačítka – SVG vycentrované v kruhu (textové znaky ▶ ❚❚ byly mimo střed)
+const ICONS = {
+  play: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L10 4.74a1 1 0 0 0-1.5.86z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.3" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3" fill="currentColor"/></svg>',
+  spin: '<span class="spin"></span>',
+};
+
 function renderPlayer() {
   const st = state.current;
   $('player').hidden = !st;
   if (!st) return;
-  $('pLogo').outerHTML = logoHtml(st).replace('class="logo"', 'class="logo" id="pLogo"');
+  // logo měnit jen při změně stanice (opakované překreslení způsobovalo poskakování lišty)
+  if ($('pLogo').dataset.sid !== st.id) {
+    $('pLogo').outerHTML = logoHtml(st).replace('class="logo"', `class="logo" id="pLogo" data-sid="${esc(st.id)}"`);
+  }
   $('pName').textContent = st.name;
   const ps = $('pStatus').parentElement;
   ps.classList.toggle('err', state.phase === 'error');
@@ -227,7 +237,8 @@ function renderPlayer() {
   $('pStatus').textContent = { idle: 'Klepni na ▶', tuning: state.error || 'Ladím…', playing: 'Živě', paused: 'Pozastaveno', error: state.error }[state.phase];
   const btn = $('pBtn');
   const active = state.phase === 'playing' || state.phase === 'tuning';
-  btn.innerHTML = state.phase === 'tuning' ? '<span class="spin"></span>' : active ? '❚❚' : '▶';
+  const icon = state.phase === 'tuning' ? 'spin' : active ? 'pause' : 'play';
+  if (btn.dataset.icon !== icon) { btn.dataset.icon = icon; btn.innerHTML = ICONS[icon]; }
   btn.setAttribute('aria-label', active ? 'Pozastavit' : 'Přehrát');
 }
 

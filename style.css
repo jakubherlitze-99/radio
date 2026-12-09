@@ -50,17 +50,23 @@ h1 { margin: 0 20px; font-size: 30px; font-weight: 800; letter-spacing: -0.5px; 
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .player { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 12px;
-  padding: 14px 14px calc(14px + var(--sb)); background: rgba(18,26,43,.96);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+  box-sizing: border-box; height: calc(82px + var(--sb)); padding: 0 14px var(--sb);
+  background: rgba(18,26,43,.96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line); transform: translateZ(0); contain: layout paint; }
 .player[hidden] { display: none; }
+.player .logo { width: 46px; height: 46px; }
 .pText { flex: 1; min-width: 0; }
-.pName { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pState { color: var(--sub); font-size: 13px; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+.pName { font-weight: 700; font-size: 16px; line-height: 20px; height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pState { color: var(--sub); font-size: 13px; line-height: 18px; height: 18px; margin-top: 2px; display: flex; align-items: center; gap: 6px;
+  white-space: nowrap; overflow: hidden; }
+.pState #pStatus { overflow: hidden; text-overflow: ellipsis; }
 .pState.err { color: var(--danger); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: pulse 1.6s infinite; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
-.pBtn { flex: none; width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: var(--bg);
-  font-size: 20px; font-weight: 900; display: grid; place-items: center; }
+.pBtn { flex: none; width: 54px; height: 54px; padding: 0; border-radius: 50%; background: var(--accent); color: var(--bg);
+  display: flex; align-items: center; justify-content: center; line-height: 0; }
+.pBtn svg { display: block; }
+.pBtn[data-icon="play"] svg { transform: translateX(1px); }   /* opticky vycentrovat trojúhelník */
 .pBtn .spin { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(14,19,32,.3);
   border-top-color: var(--bg); animation: spin .9s linear infinite; }
 
