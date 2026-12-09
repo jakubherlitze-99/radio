@@ -55,13 +55,29 @@ function isJunk(s) {
     || /\.pl$|radioparty\.pl/i.test(name);
 }
 // jádro názvu pro odhalení duplicit („Evropa 2 - aac“ = „Evropa 2“, „Radio7“ = „Rádio 7“)
-const NOISE = new Set(['radio', 'cro', 'cesky', 'rozhlas', 'fm', 'mp3', 'aac', 'kbps', 'cz', 'live', 'stream', 'ab', 'abradio', 'web', 'online']);
-const coreName = (n) => normalize(n).replace(/radio(?=\d)/g, 'radio ').split(' ')
-  .filter((w) => w && !NOISE.has(w) && !/^(32|48|64|96|128|160|192|256|320)k?$/.test(w)).join(' ');
+const NOISE = new Set(['radio', 'cro', 'cesky', 'rozhlas', 'fm', 'mp3', 'aac', 'ogg', 'kbps', 'kb', 'cz', 'live', 'stream',
+  'ab', 'abradio', 'web', 'online', 'hq', 'hd', 'high', 'low', 'lq']);
+const SYNONYM = { prague: 'praha' };
+const coreName = (n) => normalize(n).replace(/radio(?=\d)/g, 'radio ').replace(/(\d{2,3})(kbps|kb|k|mp3|aac)\b/g, '$1 ')
+  .split(' ').map((w) => SYNONYM[w] || w)
+  .filter((w) => w && !NOISE.has(w) && !/^(32|48|56|64|96|112|128|160|192|256|320)$/.test(w)).join(' ');
+// datový tok: z katalogu, jinak z adresy (…128.mp3, _mp3_256…)
+const bitrateOf = (u, fallback = 0) => {
+  const m = String(u || '').match(/(?:^|[^0-9])(32|48|56|64|96|112|128|160|192|256|320)(?:[^0-9]|$)/);
+  return m ? Number(m[1]) : fallback;
+};
+const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+const urlKey = (u) => String(u || '').replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/:\d+\//, '/');
 // iPhone neumí spolehlivě Ogg/FLAC → takové streamy vynecháme
 const playable = (s) => { const u = httpsUrl(s); return u && !/\.(ogg|oga|opus|flac)(\?|$)/i.test(u) ? u : null; };
 const hasWord = (name, phrase) => (' ' + name + ' ').includes(' ' + phrase + ' ');
 
+function matchesItem(s, item) {
+  const n = normalize(s.name);
+  return item.match.some((m) => hasWord(n, normalize(m))) && !(item.exclude || []).some((x) => hasWord(n, normalize(x)));
+}
+// stejná stanice (ne jen podobný název – „Hitrádio“ ≠ „Hitrádio Devadesátka“)
+const sameStation = (s, item) => matchesItem(s, item) && coreName(s.name) === coreName(item.name);
 function pickBest(raw, item, needUrl = true) {
   const hits = raw.filter((s) => {
     if (needUrl && !playable(s)) return false;
@@ -70,16 +86,18 @@ function pickBest(raw, item, needUrl = true) {
     if (item.exclude && item.exclude.some((x) => hasWord(n, normalize(x)))) return false;
     return true;
   });
-  hits.sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0));
+  const core = coreName(item.name);
+  // stanice bez ověřeného streamu: jen přesně stejná stanice, ne jiná ze stejné sítě
+  if (needUrl) { const same = hits.filter((s) => coreName(s.name) === core); hits.length = 0; hits.push(...same); }
+  hits.sort((a, b) => (coreName(b.name) === core) - (coreName(a.name) === core)
+    || (needUrl ? (b.bitrate || 0) - (a.bitrate || 0) : 0)
+    || (b.clickcount || 0) - (a.clickcount || 0));
   return hits[0];
 }
 // všechny přehratelné adresy stejné stanice (pro přepnutí při výpadku)
 function altUrls(raw, item) {
-  const urls = raw.filter((s) => {
-    if (!playable(s)) return false;
-    const n = normalize(s.name);
-    return item.match.some((m) => hasWord(n, normalize(m))) && !(item.exclude || []).some((x) => hasWord(n, normalize(x)));
-  }).sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0)).map(playable);
+  const urls = raw.filter((s) => playable(s) && sameStation(s, item))
+    .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0) || (b.clickcount || 0) - (a.clickcount || 0)).map(playable);
   return [...new Set([item.stream, ...(item.alt || []), ...urls].filter(Boolean))].slice(0, 4);
 }
 
@@ -113,19 +131,47 @@ async function loadCatalog(force) {
     if (b) used.add(b.stationuuid);
     const st = b ? toStation(b, { id: c.id, name: c.name, genre: c.genre, also: c.also, curated: true })
                  : { ...c, curated: true, url: null };
-    if (c.stream) { st.url = c.stream; st.bitrate = st.bitrate || 128; }
-    st.alts = altUrls(raw, c);
+    const alts = altUrls(raw, c);
+    if (c.stream) {
+      // ověřený stream; kvalitnější varianta téže stanice jen ze stejného serveru (spolehlivě hraje)
+      let best = { url: c.stream, br: bitrateOf(c.stream, 128) };
+      for (const s of raw) {
+        const u = playable(s);
+        if (!u || hostOf(u) !== hostOf(c.stream) || !sameStation(s, c)) continue;
+        const br = s.bitrate || bitrateOf(u);
+        if (br > best.br && br <= 320) best = { url: u, br };
+      }
+      st.url = best.url; st.bitrate = best.br;
+      st.alts = [...new Set([best.url, c.stream, ...alts])];
+    } else {
+      st.alts = alts;
+    }
     return st;
   });
-  const seen = new Set(curated.map((c) => coreName(c.name)));
-  const rest = [];
+
+  // ostatní stanice z katalogu: duplicity (stejná stanice v jiné kvalitě/formátu) sloučit, ponechat nejvyšší kvalitu
+  const curatedNames = new Set(curated.map((c) => coreName(c.name)));
+  const curatedUrls = new Set(curated.flatMap((c) => [c.url, ...(c.alts || [])]).filter(Boolean).map(urlKey));
+  const groups = new Map();
   for (const s of raw) {
-    if (used.has(s.stationuuid) || !playable(s) || isJunk(s)) continue;
+    if (used.has(s.stationuuid) || isJunk(s)) continue;
+    const u = playable(s);
+    if (!u || curatedUrls.has(urlKey(u))) continue;
     const k = coreName(s.name);
-    if (!k || seen.has(k)) continue;
-    seen.add(k);
-    rest.push(toStation(s, { genre: genreFromTags(s.tags, s.name), curated: false }));
+    if (!k || curatedNames.has(k)) continue;
+    const br = s.bitrate || bitrateOf(u);
+    const prev = groups.get(k);
+    // název bereme z nejpopulárnější varianty (bývá nejhezčí), stream z nejkvalitnější
+    const nameFrom = !prev || (s.clickcount || 0) > (prev.nameClicks || 0) ? s : null;
+    if (!prev) { groups.set(k, { s, br, name: s.name, nameClicks: s.clickcount || 0, clicks: s.clickcount || 0 }); continue; }
+    if (nameFrom) { prev.name = s.name; prev.nameClicks = s.clickcount || 0; }
+    prev.clicks = Math.max(prev.clicks, s.clickcount || 0);
+    if (br > prev.br || (br === prev.br && (s.clickcount || 0) > (prev.s.clickcount || 0))) { prev.s = s; prev.br = br; }
   }
+  // pořadí podle popularity (jako dřív)
+  const rest = [...groups.values()]
+    .sort((a, b) => b.clicks - a.clicks)
+    .map(({ s, br, name }) => toStation(s, { name: name.trim(), genre: genreFromTags(s.tags, name), curated: false, bitrate: br }));
   return { stations: [...curated, ...rest], offline };
 }
 

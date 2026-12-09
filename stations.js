@@ -37,7 +37,6 @@ export const CURATED = [
   { id: 'frekvence1', name: 'Frekvence 1', genre: 'pop', match: ['frekvence 1'] },
   { id: 'impuls', name: 'Rádio Impuls', genre: 'pop', match: ['radio impuls', 'impuls'] },
   { id: 'kiss', name: 'Kiss', genre: 'pop', stream: 'https://icecast4.play.cz/kiss128.mp3', match: ['radio kiss', 'kiss 98'] },
-  { id: 'hitradio', name: 'Hitrádio', genre: 'pop', match: ['hitradio'] },
   { id: 'fajn', name: 'Fajn Rádio', genre: 'pop', match: ['fajn'] },
   { id: 'krokodyl', name: 'Rádio Krokodýl', genre: 'pop', stream: 'https://icecast-u2.play.cz/krokodyl128.mp3', match: ['krokodyl'] },
   { id: 'cas', name: 'Rádio Čas', genre: 'pop', match: ['radio cas'], exclude: ['rock'] },

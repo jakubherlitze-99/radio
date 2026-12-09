@@ -27,7 +27,7 @@ Funguje v prohlížeči na iPhonu, Androidu i počítači a dá se přidat na pl
 
 - **Žánry** – Povídky, hry & humor, Zprávy & slovo, Regionální, Pop & hity, Rock & alternativa, Dance & elektro,
   Oldies & retro, Klasika & jazz, Country, folk & dechovka, Pro děti, Duchovní.
-- **Přes 230 stanic** – 84 ověřených stanic nahoře, pod nimi další české stanice z otevřeného katalogu.
+- **Přes 230 stanic** – 83 ověřených stanic nahoře, pod nimi další české stanice z otevřeného katalogu.
 - **Hledání** podle názvu stanice.
 - **Oblíbené** ★ s vlastním pořadím (přetažení za úchyt ≡ nebo šipky ▲ ▼).
 - **Přenos oblíbených** do jiného prohlížeče či telefonu pomocí odkazu.
@@ -59,7 +59,7 @@ Výběr ověřených stanic (s ručně zkontrolovanou zabezpečenou adresou stre
 | 🎭 Povídky, hry & humor | Rádio Povídka, Rádio Humor, Comedy Club Rádio Diana, ČRo Dvojka, ČRo Vltava |
 | 🗞 Zprávy & slovo | ČRo Radiožurnál, ČRo Plus, ČRo Dvojka, ČRo Radiožurnál Sport, Radio Prague International |
 | 📍 Regionální | ČRo Brno, České Budějovice, Hradec Králové, Karlovy Vary, Liberec, Olomouc, Ostrava, Pardubice, Plzeň, Sever, Střední Čechy, Vysočina, Zlín · Rádio Haná, Signál Rádio (+ Brno), Hitrádio Orion / FM / FM Crystal / Vysočina / City Brno, Kiss Delta / Hády / Proton, Rádio Kroměříž, Radio Ostravan, Rádio Jih, Free Rádio Brno |
-| 🎤 Pop & hity | Evropa 2, Frekvence 1, Rádio Impuls, Kiss, Hitrádio, Fajn Rádio, Rádio Krokodýl, Rádio Čas, Rádio Bonton, Expres FM, HEY Rádio |
+| 🎤 Pop & hity | Evropa 2, Frekvence 1, Rádio Impuls, Kiss, Fajn Rádio, Rádio Krokodýl, Rádio Čas, Rádio Bonton, Expres FM, HEY Rádio |
 | 🎸 Rock & alternativa | Rock Radio, Radio Beat, Radio 1, ČRo Radio Wave, Rádio Čas Rock, Rock Max, Fajn Rock Music, Rock Rádio Šumava, Rocková zábava, SKYROCK, Metalománie |
 | 🎧 Dance & elektro | Dance Radio, Rádio Spin, SeeJay Radio |
 | 📼 Oldies & retro | Rádio Blaník, Oldies Rádio, Retro Club Rádio Diana, ČRo Pohoda, Frekvence 1 Legendy / Osmdesátky, Československé hity, Rádio MB |
