@@ -56,18 +56,26 @@ function isJunk(s) {
 }
 // jádro názvu pro odhalení duplicit („Evropa 2 - aac“ = „Evropa 2“, „Radio7“ = „Rádio 7“)
 const NOISE = new Set(['radio', 'cro', 'cesky', 'rozhlas', 'fm', 'mp3', 'aac', 'ogg', 'kbps', 'kb', 'cz', 'live', 'stream',
-  'ab', 'abradio', 'web', 'online', 'hq', 'hd', 'high', 'low', 'lq']);
+  'ab', 'abradio', 'web', 'online', 'hq', 'hd', 'high', 'low', 'lq', 'actve', 'zive', 'zivy']);
 const SYNONYM = { prague: 'praha' };
-const coreName = (n) => normalize(n).replace(/radio(?=\d)/g, 'radio ').replace(/(\d{2,3})(kbps|kb|k|mp3|aac)\b/g, '$1 ')
-  .split(' ').map((w) => SYNONYM[w] || w)
-  .filter((w) => w && !NOISE.has(w) && !/^(32|48|56|64|96|112|128|160|192|256|320)$/.test(w)).join(' ');
+const coreName = (n) => {
+  const words = normalize(n).replace(/radio(?=\d)/g, 'radio ').replace(/(\d{2,3})(kbps|kb|k|mp3|aac)\b/g, '$1 ')
+    .split(' ').map((w) => SYNONYM[w] || w)
+    .filter((w) => w && !NOISE.has(w) && !/^(32|48|56|64|96|112|128|160|192|256|320)$/.test(w));
+  // čísla (frekvence 96.2, „Kiss 98“) ignorovat – pokud v názvu zbude i něco jiného než čísla (Radio 1 zůstane „1“)
+  const named = words.filter((w) => !/^\d+$/.test(w));
+  return (named.length ? named : words).join(' ');
+};
 // datový tok: z katalogu, jinak z adresy (…128.mp3, _mp3_256…)
 const bitrateOf = (u, fallback = 0) => {
   const m = String(u || '').match(/(?:^|[^0-9])(32|48|56|64|96|112|128|160|192|256|320)(?:[^0-9]|$)/);
   return m ? Number(m[1]) : fallback;
 };
 const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
-const urlKey = (u) => String(u || '').replace(/^https?:\/\//, '').replace(/[?#].*$/, '').replace(/:\d+\//, '/');
+const urlKey = (u) => {
+  try { const x = new URL(u); return x.hostname.split('.').slice(-2).join('.') + x.pathname.replace(/\/;?$/, ''); }
+  catch { return String(u || ''); }
+};
 // iPhone neumí spolehlivě Ogg/FLAC → takové streamy vynecháme
 const playable = (s) => { const u = httpsUrl(s); return u && !/\.(ogg|oga|opus|flac)(\?|$)/i.test(u) ? u : null; };
 const hasWord = (name, phrase) => (' ' + name + ' ').includes(' ' + phrase + ' ');
@@ -153,12 +161,16 @@ async function loadCatalog(force) {
   const curatedNames = new Set(curated.map((c) => coreName(c.name)));
   const curatedUrls = new Set(curated.flatMap((c) => [c.url, ...(c.alts || [])]).filter(Boolean).map(urlKey));
   const groups = new Map();
-  for (const s of raw) {
+  const seenUrls = new Map();
+  for (const s of [...raw].sort((a, b) => (b.clickcount || 0) - (a.clickcount || 0))) {
     if (used.has(s.stationuuid) || isJunk(s)) continue;
     const u = playable(s);
     if (!u || curatedUrls.has(urlKey(u))) continue;
     const k = coreName(s.name);
     if (!k || curatedNames.has(k)) continue;
+    const uk = urlKey(u);
+    if (seenUrls.has(uk) && seenUrls.get(uk) !== k) continue;   // stejný stream pod jiným názvem
+    seenUrls.set(uk, k);
     const br = s.bitrate || bitrateOf(u);
     const prev = groups.get(k);
     // název bereme z nejpopulárnější varianty (bývá nejhezčí), stream z nejkvalitnější
