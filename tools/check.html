@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Kontrola streamů – Česká rádia</title>
+<style>
+  body { font: 13px/1.4 ui-monospace, Menlo, monospace; background: #0E1320; color: #dfe5f3; margin: 12px; }
+  button { font: inherit; padding: 8px 14px; margin: 0 6px 10px 0; }
+  pre { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h3>Kontrola streamů (pomocný nástroj, není součástí aplikace)</h3>
+<button id="run">Spustit kontrolu</button>
+<pre id="out">Klepni na „Spustit kontrolu“.</pre>
+<script type="module">
+import { CURATED, normalize } from '../stations.js';
+
+const API = 'https://de1.api.radio-browser.info';
+const out = document.getElementById('out');
+const lines = [];
+const log = (s) => { lines.push(s); out.textContent = lines.join('\n'); };
+const get = (p) => fetch(API + p).then((r) => r.json());
+const isHttps = (u) => /^https:\/\//.test(u || '');
+const badFmt = (u) => /\.(ogg|oga|opus|flac)(\?|$)/i.test(u || '');
+
+// https varianta http adresy: stejný host bez portu, nebo se stejným portem
+function httpsCandidates(u) {
+  try {
+    const x = new URL(u);
+    if (x.protocol !== 'http:') return [];
+    const a = new URL(u); a.protocol = 'https:'; a.port = '';
+    const b = new URL(u); b.protocol = 'https:';
+    return [...new Set([a.href, b.href])];
+  } catch { return []; }
+}
+
+function test(u, ms = 9000) {
+  return new Promise((res) => {
+    const a = new Audio(); a.muted = true; let done = false;
+    const fin = (v) => { if (done) return; done = true; a.pause(); a.removeAttribute('src'); a.load(); res(v); };
+    a.addEventListener('playing', () => fin('OK'));
+    a.addEventListener('error', () => fin('ERR'));
+    setTimeout(() => fin('TIMEOUT'), ms);
+    a.src = u; a.play().catch((e) => fin('PLAYERR ' + e.name));
+  });
+}
+async function pool(items, n, fn) {
+  const res = []; let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) { const k = i++; res[k] = await fn(items[k]); } }));
+  return res;
+}
+
+document.getElementById('run').onclick = async () => {
+  lines.length = 0;
+  log('Načítám katalog…');
+  const cz = await get('/json/stations/bycountrycodeexact/CZ?hidebroken=true&limit=2000');
+  const lang = await get('/json/stations/search?language=czech&hidebroken=true&limit=1000');
+  const czIds = new Set(cz.map((s) => s.stationuuid));
+  log(`CZ stanic v katalogu: ${cz.length}, česky mluvících (jakákoli země): ${lang.length}`);
+
+  // 1) ověřené stanice aplikace
+  log('\n== 1. Ověřené stanice aplikace ==');
+  const cur = CURATED.filter((c) => c.stream);
+  const r1 = await pool(cur, 6, async (c) => `${await test(c.stream)}  ${c.name}  ${c.stream}`);
+  r1.forEach(log);
+
+  // 2) CZ stanice jen přes http → zkusit https variantu
+  log('\n== 2. CZ stanice jen přes http – zkouším https variantu ==');
+  const httpOnly = cz.filter((s) => !isHttps(s.url_resolved) && !isHttps(s.url) && !badFmt(s.url_resolved));
+  const r2 = await pool(httpOnly, 6, async (s) => {
+    for (const c of httpsCandidates(s.url_resolved || s.url)) {
+      if ((await test(c)) === 'OK') return `OK   ${s.name}  →  ${c}  [${s.tags}]`;
+    }
+    return `--   ${s.name}  (${s.url_resolved || s.url})`;
+  });
+  r2.forEach(log);
+
+  // 3) česky mluvící stanice mimo CZ (chybějící země v katalogu)
+  log('\n== 3. Česky mluvící stanice bez země CZ ==');
+  const extra = lang.filter((s) => !czIds.has(s.stationuuid) && s.countrycode !== 'SK');
+  const r3 = await pool(extra, 6, async (s) => {
+    const u = isHttps(s.url_resolved) ? s.url_resolved : (httpsCandidates(s.url_resolved)[0] || '');
+    const t = u && !badFmt(u) ? await test(u) : 'NOHTTPS';
+    return `${t.padEnd(7)} ${s.name} [${s.countrycode || '?'}]  ${u}  [${s.tags}]`;
+  });
+  r3.forEach(log);
+  log('\nHOTOVO');
+};
+</script>
+</body>
+</html>
